@@ -9,9 +9,15 @@
 #define MAX_LINE 1024
 #define MAX_ARGS 64
 
-void print_prompt(){
+void print_prompt(int last_status){
   char cwd[PATH_MAX];
   char *home = getenv("HOME");
+
+  if (last_status == 0){
+        printf("[\033[1;32m✔ 0\033[0m] ");
+    } else {
+        printf("[\033[1;31m✘ %d\033[0m] ", last_status);
+    }
 
   if(getcwd(cwd, sizeof(cwd)) != NULL){
     if (home != NULL && strncmp(cwd, home, strlen(home)) == 0){
@@ -29,9 +35,10 @@ int main(){
 
   char line[MAX_LINE];
   char *args[MAX_ARGS];
+  int last_status = 0;
 
   while (1){
-    print_prompt();
+    print_prompt(last_status);
 
     if(fgets(line, sizeof(line), stdin) == NULL){
       printf("Exiting shellbtw.\n");
@@ -63,6 +70,9 @@ int main(){
       char *dir = args[1] ? args[1] : getenv("HOME");
       if (chdir(dir) != 0){
         perror("shellbtw: cd");
+        last_status = 1;
+      } else {
+        last_status = 0;
       }
       continue;
     }
@@ -78,6 +88,12 @@ int main(){
     } else {
       int status;
       waitpid(pid, &status, 0);
+
+      if(WIFEXITED(status)){
+        last_status = WEXITSTATUS(status);
+      } else if (WIFSIGNALED(status)){
+        last_status = 128 + WTERMSIG(status);
+      }
     }
 
   }
