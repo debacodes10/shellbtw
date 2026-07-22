@@ -4,9 +4,26 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <sys/wait.h>
+#include <limits.h>
 
 #define MAX_LINE 1024
 #define MAX_ARGS 64
+
+void print_prompt(){
+  char cwd[PATH_MAX];
+  char *home = getenv("HOME");
+
+  if(getcwd(cwd, sizeof(cwd)) != NULL){
+    if (home != NULL && strncmp(cwd, home, strlen(home)) == 0){
+      printf("at \033[1;36m~%s\033[0m shellbtw>$ ", cwd + strlen(home));
+    } else {
+      printf("at \033[1;34m%s\033[0m shellbtw>$ ", cwd);
+    }
+  } else {
+    printf("shellbtw>$ ");
+  }
+  fflush(stdout);
+}
 
 int main(){
 
@@ -14,8 +31,7 @@ int main(){
   char *args[MAX_ARGS];
 
   while (1){
-    printf("shellbtw>$ ");
-    fflush(stdout);
+    print_prompt();
 
     if(fgets(line, sizeof(line), stdin) == NULL){
       printf("Exiting shellbtw.\n");
@@ -41,6 +57,14 @@ int main(){
     if (strcmp(args[0], "exit") == 0){
       printf("Exiting shellbtw.\n");
       break;
+    }
+
+    if (strcmp(args[0], "cd") == 0){
+      char *dir = args[1] ? args[1] : getenv("HOME");
+      if (chdir(dir) != 0){
+        perror("shellbtw: cd");
+      }
+      continue;
     }
     
     pid_t pid = fork();
